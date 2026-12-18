@@ -3,45 +3,48 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ক্যাম্পাস অচেনা · বেগম রোকেয়া বিশ্ববিদ্যালয়</title>
+<title>রংপুর স্ট্রেঞ্জার</title>
 <style>
-:root{--b:#0070b8;--g:#00a050;--r:#e92d2d;--bg:#eef5fb;--ink:#12283a;--mu:#5d7184;--ln:#cfdce8;color-scheme:light}
+:root{--b:#0b6e4f;--g:#f2a900;--r:#d93a3a;--bg:#f2f7f3;--ink:#16291f;--mu:#5b6f64;--ln:#d2e0d6;color-scheme:light}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans Bengali","Hind Siliguri",system-ui,sans-serif}
 main{max-width:460px;margin:0 auto;padding:16px 14px 40px}
 header{text-align:center;padding:8px 0}
-header img{height:96px}
-h1{font-size:23px;margin:6px 0 0;color:var(--b)}
+h1{font-size:25px;margin:6px 0 0;color:var(--b)}
 .sub{color:var(--mu);font-size:14px;margin:0 0 10px}
 h2{font-size:18px;margin:0 0 8px}
-.card{background:#fff;border:1px solid var(--ln);border-top:4px solid var(--b);border-radius:12px;padding:16px;margin:12px 0}
-input,button{display:block;width:100%;padding:12px;margin:8px 0;border-radius:10px;border:1px solid var(--ln);font:inherit}
+.card{background:#fff;border:1px solid var(--ln);border-top:4px solid var(--g);border-radius:12px;padding:16px;margin:12px 0}
+input,button,select{display:block;width:100%;padding:12px;margin:8px 0;border-radius:10px;border:1px solid var(--ln);font:inherit;background:#fff;color:var(--ink)}
 button{background:var(--b);color:#fff;border:0;font-weight:700;cursor:pointer}
 button:disabled{opacity:.5}
 button.q{background:#fff;color:var(--b);border:1px solid var(--b)}
-button.ok{background:var(--g)}button.no{background:var(--r)}
+button.no{background:var(--r)}
 :focus-visible{outline:3px solid var(--g);outline-offset:2px}
 .mu{color:var(--mu);font-size:14px}.err{color:var(--r);font-size:14px;min-height:20px}
 .row{display:flex;gap:8px}.row>*{flex:1;margin:8px 0}.row>input{flex:3}
-label.ck{display:flex;gap:8px;font-size:14px;align-items:flex-start}
+label.ck{display:flex;gap:8px;font-size:14px;align-items:flex-start;margin-top:10px}
 label.ck input{width:auto;margin:6px 0}
-img.id{width:100%;border-radius:10px;margin:8px 0}
 #log{height:50vh;overflow-y:auto;background:var(--bg);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:6px}
 .m{max-width:80%;padding:8px 12px;border-radius:14px;background:#fff;border:1px solid var(--ln);overflow-wrap:anywhere}
 .m.me{align-self:flex-end;background:var(--b);color:#fff;border:0}
 .sys{align-self:center;color:var(--mu);font-size:13px;text-align:center}
-footer{text-align:center;color:var(--g);font-weight:700;margin-top:20px}
+footer{text-align:center;color:var(--b);font-weight:700;margin-top:20px}
 </style>
 </head>
 <body>
 <main>
 <header>
-  <img src="logo.png" alt="বেগম রোকেয়া বিশ্ববিদ্যালয়ের লোগো">
-  <h1>ক্যাম্পাস অচেনা</h1>
-  <p class="sub">বেগম রোকেয়া বিশ্ববিদ্যালয়, রংপুর</p>
+  <svg viewBox="0 0 120 120" width="96" height="96" role="img" aria-label="রংপুর স্ট্রেঞ্জার লোগো">
+    <circle cx="60" cy="60" r="58" fill="#0b6e4f"/>
+    <path d="M26 34h44a8 8 0 0 1 8 8v22a8 8 0 0 1-8 8H48l-14 12V72h-8a8 8 0 0 1-8-8V42a8 8 0 0 1 8-8z" fill="#fff"/>
+    <path d="M50 52h44a8 8 0 0 1 8 8v22a8 8 0 0 1-8 8h-8v12L72 90H50a8 8 0 0 1-8-8V60a8 8 0 0 1 8-8z" fill="#f2a900"/>
+    <circle cx="58" cy="71" r="3" fill="#0b6e4f"/><circle cx="72" cy="71" r="3" fill="#0b6e4f"/><circle cx="86" cy="71" r="3" fill="#0b6e4f"/>
+  </svg>
+  <h1>রংপুর স্ট্রেঞ্জার</h1>
+  <p class="sub">রংপুর বিভাগের অচেনা আড্ডা</p>
 </header>
 <div id="app"></div>
-<footer>জ্ঞানই শক্তি</footer>
+<footer>আটটি জেলা, একটাই আড্ডা</footer>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
@@ -53,156 +56,44 @@ const $ = s => document.querySelector(s);
 const app = $('#app');
 const show = h => { app.innerHTML = h; };
 const err = m => { $('#e').textContent = m; };
-const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
-const NICK = ['নীল পাখি','লাল ফড়িং','সবুজ মেঘ','সোনালি চাঁদ','রুপালি তারা','কালো বিড়াল','শান্ত নদী','দুষ্টু হাওয়া'];
-const nick = () => NICK[Math.floor(Math.random() * NICK.length)] + ' ' + (100 + Math.floor(Math.random() * 9000));
-let timer = null, recovering = false;
+const DIST = ['রংপুর','দিনাজপুর','গাইবান্ধা','কুড়িগ্রাম','লালমনিরহাট','নীলফামারী','পঞ্চগড়','ঠাকুরগাঁও'];
+let timer = null;
 const stop = () => { clearInterval(timer); timer = null; };
 
-async function hashRoll(r) {
-  const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('campus:' + r.trim().toLowerCase()));
-  return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
-}
-async function logout() { stop(); await sb.auth.signOut(); route(); }
-
-sb.auth.onAuthStateChange(ev => { if (ev === 'PASSWORD_RECOVERY') { recovering = true; recoverView(); } });
-
-async function route() {
+function home() {
   stop();
-  const { data: { session } } = await sb.auth.getSession();
-  if (recovering) return;
-  if (!session) return authView('in');
-  const { data: adm } = await sb.rpc('is_admin');
-  if (adm) return adminView();
-  const { data: p } = await sb.from('profiles').select('*').eq('id', session.user.id).maybeSingle();
-  if (!p) { await sb.auth.signOut(); return authView('up'); }
-  p.status === 'approved' ? homeView(p) : statusView(p);
-}
-
-function authView(mode) {
-  const up = mode === 'up';
-  show(`<div class="card">
-    <div class="row"><button class="${up ? 'q' : ''}" id="t1">লগইন</button><button class="${up ? '' : 'q'}" id="t2">অ্যাকাউন্ট খুলুন</button></div>
-    <input id="em" type="email" placeholder="ইমেইল" autocomplete="email">
-    <input id="rl" placeholder="${up ? 'রোল নম্বর' : 'রোল নম্বর (অ্যাডমিন ফাঁকা রাখুন)'}">
-    ${up ? `<input id="dp" placeholder="বিভাগ (যেমন: CSE)">
-      <label class="mu" for="cd">আইডি কার্ডের ছবি</label><input id="cd" type="file" accept="image/*">` : ''}
-    <input id="pw" type="password" placeholder="পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)" autocomplete="${up ? 'new-password' : 'current-password'}">
-    ${up ? `<p class="mu">আইডি কার্ড শুধু অ্যাডমিন দেখবেন এবং যাচাইয়ের পর মুছে ফেলা হবে। অ্যাপ্রুভ না হওয়া পর্যন্ত চ্যাটে ঢোকা যাবে না।</p>
-      <label class="ck"><input type="checkbox" id="ok"><span>আমি ফোন নম্বর, লিংক বা সোশ্যাল মিডিয়া আইডি শেয়ার করব না এবং কাউকে হয়রানি করব না। অন্য ছাত্ররা আমাকে চিনবে না, তবে গুরুতর অভিযোগ হলে অ্যাডমিন রিপোর্ট করা চ্যাটে আমার পরিচয় দেখতে পারেন।</span></label>` : ''}
+  show(`<div class="card"><h2>অচেনা কারও সাথে কথা বলুন</h2>
+    <p class="mu">লগইন লাগবে না। কেউ কাউকে চিনবে না।</p>
+    <label class="mu" for="dz">আপনার জেলা</label>
+    <select id="dz">${DIST.map(d => `<option>${d}</option>`).join('')}</select>
+    <label class="ck"><input type="checkbox" id="ok"><span>আমার বয়স ১৮ বছরের বেশি। আমি ফোন নম্বর, লিংক বা সোশ্যাল মিডিয়া আইডি শেয়ার করব না এবং কাউকে হয়রানি বা অশালীন কথা বলব না।</span></label>
     <div class="err" id="e"></div>
-    <button id="go">${up ? 'আবেদন পাঠান' : 'লগইন করুন'}</button>
-    ${up ? '' : '<button class="q" id="fg">পাসওয়ার্ড ভুলে গেছেন?</button>'}</div>`);
-  $('#t1').onclick = () => authView('in');
-  $('#t2').onclick = () => authView('up');
-  if (!up) $('#fg').onclick = resetView;
+    <button id="go">চ্যাট শুরু করুন</button></div>`);
   $('#go').onclick = async () => {
-    const em = $('#em').value.trim(), r = $('#rl').value.trim(), pw = $('#pw').value;
-    if (!em || pw.length < 6) return err('ইমেইল ও কমপক্ষে ৬ অক্ষরের পাসওয়ার্ড দিন।');
+    if (!$('#ok').checked) return err('বয়স ও নিয়মের ঘরে টিক দিন।');
     $('#go').disabled = true; err('');
-    const fail = m => { $('#go').disabled = false; err(m); };
-    if (!up) {
-      const { data: s, error } = await sb.auth.signInWithPassword({ email: em, password: pw });
-      if (error) return fail('ইমেইল বা পাসওয়ার্ড ভুল।');
-      const { data: adm } = await sb.rpc('is_admin');
-      if (!adm) {
-        const { data: p } = await sb.from('profiles').select('roll_hash').eq('id', s.user.id).maybeSingle();
-        if (!p || p.roll_hash !== await hashRoll(r)) {
-          await sb.auth.signOut();
-          return fail('ইমেইল, রোল ও পাসওয়ার্ড মেলেনি।');
-        }
-      }
-      return route();
+    const { data: { session } } = await sb.auth.getSession();
+    if (!session) {
+      const r = await sb.auth.signInAnonymously();
+      if (r.error) { $('#go').disabled = false; return err('ঢোকা যায়নি। একটু পরে আবার চেষ্টা করুন।'); }
     }
-    const d = $('#dp').value.trim(), f = $('#cd').files[0];
-    if (!r || !d || !f) return fail('রোল, বিভাগ ও আইডি কার্ডের ছবি দিন।');
-    if (!$('#ok').checked) return fail('নিয়মগুলো মানতে টিক দিন।');
-    if (f.size > 5e6) return fail('ছবি ৫ MB এর কম হতে হবে।');
-    let a = await sb.auth.signUp({ email: em, password: pw });
-    if (a.error) a = await sb.auth.signInWithPassword({ email: em, password: pw });
-    if (a.error || !a.data.session) return fail('অ্যাকাউন্ট খোলা যায়নি। এই ইমেইল দিয়ে আগেই খোলা হয়ে থাকতে পারে।');
-    const uid = a.data.user.id;
-    const { data: ex } = await sb.from('profiles').select('id').eq('id', uid).maybeSingle();
-    if (ex) { await sb.auth.signOut(); return fail('এই ইমেইলে আগেই আবেদন করা হয়েছে। লগইন করুন।'); }
-    const path = uid + '/' + Date.now();
-    const u = await sb.storage.from('id-cards').upload(path, f, { contentType: f.type });
-    if (u.error) return fail('ছবি আপলোড হয়নি। আবার চেষ্টা করুন।');
-    const hash = await hashRoll(r);
-    let error;
-    for (let i = 0; i < 5; i++) {
-      ({ error } = await sb.from('profiles').insert({
-        id: uid, nickname: nick(), department: d, email: em,
-        roll_plain: r, roll_hash: hash, id_card_path: path
-      }));
-      if (!error || !(error.message || '').includes('nickname')) break;
-    }
-    if (error) {
-      await sb.auth.signOut();
-      return fail((error.message || '').includes('roll_hash') ? 'এই রোল নম্বর দিয়ে আগেই অ্যাকাউন্ট খোলা হয়েছে।' : error.message);
-    }
-    route();
+    const { error } = await sb.rpc('register_visitor', { p_district: $('#dz').value });
+    if (error) { $('#go').disabled = false; return err('সমস্যা হয়েছে: ' + error.message); }
+    find();
   };
-}
-
-function resetView() {
-  show(`<div class="card"><h2>পাসওয়ার্ড রিসেট</h2>
-    <p class="mu">আপনার ইমেইলে নতুন পাসওয়ার্ডের লিংক পাঠানো হবে।</p>
-    <input id="em" type="email" placeholder="ইমেইল"><div class="err" id="e"></div>
-    <button id="go">লিংক পাঠান</button><button class="q" id="bk">ফিরে যান</button></div>`);
-  $('#bk').onclick = () => authView('in');
-  $('#go').onclick = async () => {
-    const em = $('#em').value.trim();
-    if (!em) return err('ইমেইল দিন।');
-    $('#go').disabled = true;
-    const { error } = await sb.auth.resetPasswordForEmail(em, { redirectTo: location.origin });
-    if (error) { $('#go').disabled = false; return err('পাঠানো যায়নি: ' + error.message); }
-    show(`<div class="card"><p>ইমেইলটা সঠিক হলে লিংক পাঠানো হয়েছে। ইনবক্স ও স্প্যাম ফোল্ডার দেখুন।</p>
-      <button class="q" id="bk">ফিরে যান</button></div>`);
-    $('#bk').onclick = () => authView('in');
-  };
-}
-
-function recoverView() {
-  show(`<div class="card"><h2>নতুন পাসওয়ার্ড দিন</h2>
-    <input id="pw" type="password" placeholder="নতুন পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)" autocomplete="new-password">
-    <div class="err" id="e"></div><button id="go">সেভ করুন</button></div>`);
-  $('#go').onclick = async () => {
-    const pw = $('#pw').value;
-    if (pw.length < 6) return err('কমপক্ষে ৬ অক্ষর দিন।');
-    const { error } = await sb.auth.updateUser({ password: pw });
-    if (error) return err(error.message);
-    recovering = false;
-    history.replaceState(null, '', location.pathname);
-    route();
-  };
-}
-
-function statusView(p) {
-  const t = {
-    pending: 'আপনার আইডি যাচাই চলছে। অ্যাপ্রুভ হলে এখানে লগইন করে চ্যাটে ঢুকতে পারবেন।',
-    rejected: 'আপনার আবেদন গ্রহণ করা হয়নি। অ্যাডমিনের সাথে যোগাযোগ করুন।',
-    banned: 'আপনার অ্যাকাউন্ট নিষিদ্ধ করা হয়েছে।'
-  };
-  show(`<div class="card"><h2>অপেক্ষা করুন</h2><p>${t[p.status]}</p>
-    <button class="q" id="lo">লগআউট</button></div>`);
-  $('#lo').onclick = logout;
-}
-
-function homeView(p) {
-  show(`<div class="card"><h2>স্বাগতম, ${esc(p.nickname)}</h2>
-    <p class="mu">কেউ আপনাকে চিনবে না। ফোন নম্বর, লিংক বা সোশ্যাল আইডি শেয়ার করা যাবে না।</p>
-    <button id="st">চ্যাট শুরু করুন</button><button class="q" id="lo">লগআউট</button></div>`);
-  $('#st').onclick = find;
-  $('#lo').onclick = logout;
 }
 
 async function find() {
   stop();
   show(`<div class="card"><h2>কাউকে খোঁজা হচ্ছে…</h2>
     <p class="mu">কেউ অনলাইনে এলেই আপনি যুক্ত হয়ে যাবেন।</p><button class="q" id="cn">বাতিল</button></div>`);
-  $('#cn').onclick = async () => { stop(); await sb.rpc('cancel_wait'); route(); };
+  $('#cn').onclick = async () => { stop(); await sb.rpc('cancel_wait'); home(); };
   const { data, error } = await sb.rpc('find_match');
-  if (error) { alert('সমস্যা: ' + error.message); return route(); }
+  if (error) {
+    show(`<div class="card"><p>${error.message.includes('not allowed') ? 'আপনাকে এই সাইট থেকে নিষিদ্ধ করা হয়েছে।' : 'সমস্যা হয়েছে। আবার চেষ্টা করুন।'}</p>
+      <button class="q" id="bk">ফিরে যান</button></div>`);
+    return $('#bk').onclick = home;
+  }
   if (data) return openChat(data);
   let n = 0;
   timer = setInterval(async () => {
@@ -231,7 +122,7 @@ async function openChat(id) {
     d.textContent = m.body; log.append(d);
     log.scrollTop = log.scrollHeight; last = m.id;
   };
-  sys('চ্যাট শুরু হয়েছে। হ্যালো বলুন! 👋');
+  sys('চ্যাট শুরু হয়েছে। হ্যালো বলুন! 👋 ফোন নম্বর বা সোশ্যাল আইডি শেয়ার করবেন না।');
   const tick = async () => {
     const { data: m } = await sb.from('messages').select('*').eq('chat_id', id).gt('id', last).order('id');
     (m || []).forEach(add);
@@ -250,53 +141,24 @@ async function openChat(id) {
     const x = error.message;
     err(x.includes('blocked_link') ? 'লিংক বা আইডি পাঠানো যাবে না।'
       : x.includes('blocked_number') ? 'ফোন নম্বর বা বড় সংখ্যা পাঠানো যাবে না।'
-      : x.includes('blocked_word') ? 'এই শব্দ পাঠানো যাবে না।' : 'মেসেজ যায়নি।');
+      : x.includes('blocked_word') ? 'এই শব্দ পাঠানো যাবে না।'
+      : x.includes('slow_down') ? 'একটু ধীরে লিখুন।' : 'মেসেজ যায়নি।');
   };
   $('#sd').onclick = send;
   $('#tx').onkeydown = e => { if (e.key === 'Enter') send(); };
   $('#nx').onclick = find;
-  $('#en').onclick = async () => { stop(); await sb.rpc('end_chat', { p_chat: id }); route(); };
+  $('#en').onclick = async () => { stop(); await sb.rpc('end_chat', { p_chat: id }); home(); };
   $('#rp').onclick = async () => {
     const r = prompt('রিপোর্টের কারণ লিখুন');
     if (!r) return;
     const { error } = await sb.rpc('report_chat', { p_chat: id, p_reason: r });
     if (error) return err('রিপোর্ট হয়নি।');
     stop(); await sb.rpc('end_chat', { p_chat: id });
-    alert('রিপোর্ট জমা হয়েছে। ধন্যবাদ।'); route();
+    alert('রিপোর্ট জমা হয়েছে। ধন্যবাদ।'); home();
   };
 }
 
-async function adminView() {
-  show(`<div class="card"><h2>অ্যাডমিন: অপেক্ষমাণ আবেদন</h2>
-    <button class="q" id="lo">লগআউট</button></div><div id="ls" class="mu">লোড হচ্ছে…</div>`);
-  $('#lo').onclick = logout;
-  const { data, error } = await sb.from('profiles').select('*').eq('status', 'pending').order('created_at');
-  if (error) return $('#ls').textContent = error.message;
-  if (!data.length) return $('#ls').textContent = 'এখন কোনো অপেক্ষমাণ আবেদন নেই।';
-  $('#ls').innerHTML = '';
-  for (const p of data) {
-    const { data: s } = await sb.storage.from('id-cards').createSignedUrl(p.id_card_path, 300);
-    const d = document.createElement('div');
-    d.className = 'card';
-    d.innerHTML = `<b>${esc(p.nickname)}</b><br>ইমেইল: ${esc(p.email)}<br>বিভাগ: ${esc(p.department)}<br>রোল: ${esc(p.roll_plain)}
-      <img class="id" src="${esc(s && s.signedUrl)}" alt="আইডি কার্ড">
-      <div class="row"><button class="ok">অ্যাপ্রুভ</button><button class="no">রিজেক্ট</button></div>`;
-    const [a, r] = d.querySelectorAll('button');
-    a.onclick = () => decide(p, 'approved', d);
-    r.onclick = () => decide(p, 'rejected', d);
-    $('#ls').append(d);
-  }
-}
-
-async function decide(p, status, el) {
-  const { error } = await sb.from('profiles')
-    .update({ status, id_card_path: null, roll_plain: null }).eq('id', p.id);
-  if (error) return alert(error.message);
-  await sb.storage.from('id-cards').remove([p.id_card_path]);
-  el.remove();
-}
-
-route();
+home();
 </script>
 </body>
 </html>
