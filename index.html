@@ -14,7 +14,7 @@ h1{font-size:25px;margin:6px 0 0;color:var(--b)}
 .sub{color:var(--mu);font-size:14px;margin:0 0 10px}
 h2{font-size:18px;margin:0 0 8px}
 .card{background:#fff;border:1px solid var(--ln);border-top:4px solid var(--g);border-radius:12px;padding:16px;margin:12px 0}
-input,button,select{display:block;width:100%;padding:12px;margin:8px 0;border-radius:10px;border:1px solid var(--ln);font:inherit;background:#fff;color:var(--ink)}
+input,button{display:block;width:100%;padding:12px;margin:8px 0;border-radius:10px;border:1px solid var(--ln);font:inherit;background:#fff;color:var(--ink)}
 button{background:var(--b);color:#fff;border:0;font-weight:700;cursor:pointer}
 button:disabled{opacity:.5}
 button.q{background:#fff;color:var(--b);border:1px solid var(--b)}
@@ -24,7 +24,9 @@ button.no{background:var(--r)}
 .row{display:flex;gap:8px}.row>*{flex:1;margin:8px 0}.row>input{flex:3}
 label.ck{display:flex;gap:8px;font-size:14px;align-items:flex-start;margin-top:10px}
 label.ck input{width:auto;margin:6px 0}
-#log{height:50vh;overflow-y:auto;background:var(--bg);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:6px}
+.chips button{display:inline-block;width:auto;margin:4px 4px 0 0;padding:6px 14px;background:#fff;color:var(--b);border:1px solid var(--b);font-weight:400;border-radius:20px}
+.chips button.on{background:var(--b);color:#fff}
+#log{height:46vh;overflow-y:auto;background:var(--bg);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:6px}
 .m{max-width:80%;padding:8px 12px;border-radius:14px;background:#fff;border:1px solid var(--ln);overflow-wrap:anywhere}
 .m.me{align-self:flex-end;background:var(--b);color:#fff;border:0}
 .sys{align-self:center;color:var(--mu);font-size:13px;text-align:center}
@@ -56,28 +58,61 @@ const $ = s => document.querySelector(s);
 const app = $('#app');
 const show = h => { app.innerHTML = h; };
 const err = m => { $('#e').textContent = m; };
-const DIST = ['রংপুর','দিনাজপুর','গাইবান্ধা','কুড়িগ্রাম','লালমনিরহাট','নীলফামারী','পঞ্চগড়','ঠাকুরগাঁও'];
-let timer = null;
-const stop = () => { clearInterval(timer); timer = null; };
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const INT = ['যেকোনো','ক্রিকেট','গান','গেমিং','পড়াশোনা','সিনেমা','ঘোরাঘুরি'];
+const QS = ['আজ সারাদিন কী করলেন?','সবচেয়ে প্রিয় খাবার কী?','রংপুরের কোন জায়গাটা সবচেয়ে ভালো লাগে?','শেষ কোন সিনেমা বা নাটক দেখেছেন?','একটা সুপার পাওয়ার পেলে কী চাইতেন?','ভ্রমণে কোথায় যেতে চান?','সকালের চা না কফি?'];
+let timer = null, chan = null, interest = 'যেকোনো';
+const stop = () => { clearInterval(timer); timer = null; if (chan) { sb.removeChannel(chan); chan = null; } };
+const ls = {
+  get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } },
+  set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} }
+};
+const inRangpur = (la, lo) => la >= 25.05 && la <= 26.65 && lo >= 88.0 && lo <= 89.95;
+function geoOk() {
+  return new Promise(res => {
+    if (Date.now() - (+ls.get('rg') || 0) < 864e5) return res('ok');
+    if (!navigator.geolocation) return res('deny');
+    navigator.geolocation.getCurrentPosition(
+      p => {
+        if (inRangpur(p.coords.latitude, p.coords.longitude)) { ls.set('rg', Date.now()); res('ok'); }
+        else res('out');
+      },
+      () => res('deny'), { timeout: 15000, maximumAge: 6e5 });
+  });
+}
 
 function home() {
   stop();
   show(`<div class="card"><h2>অচেনা কারও সাথে কথা বলুন</h2>
     <p class="mu">লগইন লাগবে না। কেউ কাউকে চিনবে না।</p>
-    <label class="mu" for="dz">আপনার জেলা</label>
-    <select id="dz">${DIST.map(d => `<option>${d}</option>`).join('')}</select>
+    <p class="mu" id="oc"></p>
+    <label class="mu">কী নিয়ে কথা বলতে চান?</label>
+    <div class="chips" id="cp">${INT.map(x => `<button class="${x === interest ? 'on' : ''}">${x}</button>`).join('')}</div>
     <label class="ck"><input type="checkbox" id="ok"><span>আমার বয়স ১৮ বছরের বেশি। আমি ফোন নম্বর, লিংক বা সোশ্যাল মিডিয়া আইডি শেয়ার করব না এবং কাউকে হয়রানি বা অশালীন কথা বলব না।</span></label>
     <div class="err" id="e"></div>
-    <button id="go">চ্যাট শুরু করুন</button></div>`);
+    <button id="go">চ্যাট শুরু করুন</button>
+    <p class="mu">লোকেশন শুধু আপনার ফোনে যাচাই হয়, কোথাও পাঠানো বা জমা হয় না। ব্রাউজার মেনু থেকে "Add to Home screen" দিলে অ্যাপের মতো খুলবে।</p></div>`);
+  sb.rpc('online_count').then(r => { if (!r.error && r.data > 0) $('#oc').textContent = '🟢 এখন প্রায় ' + r.data + ' জন সক্রিয় আছেন'; });
+  $('#cp').querySelectorAll('button').forEach(b => b.onclick = () => {
+    interest = b.textContent;
+    $('#cp').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+  });
   $('#go').onclick = async () => {
     if (!$('#ok').checked) return err('বয়স ও নিয়মের ঘরে টিক দিন।');
-    $('#go').disabled = true; err('');
+    $('#go').disabled = true; err('লোকেশন যাচাই হচ্ছে…');
+    const g = await geoOk();
+    if (g !== 'ok') {
+      $('#go').disabled = false;
+      return err(g === 'out' ? 'এই সাইট শুধু রংপুর বিভাগের জন্য। আপনার লোকেশন বিভাগের বাইরে দেখাচ্ছে।'
+        : 'লোকেশনের অনুমতি দিন। এটা শুধু আপনার ফোনে যাচাই হয়, কোথাও পাঠানো বা জমা হয় না।');
+    }
+    err('');
     const { data: { session } } = await sb.auth.getSession();
     if (!session) {
       const r = await sb.auth.signInAnonymously();
       if (r.error) { $('#go').disabled = false; return err('ঢোকা যায়নি। একটু পরে আবার চেষ্টা করুন।'); }
     }
-    const { error } = await sb.rpc('register_visitor', { p_district: $('#dz').value });
+    const { error } = await sb.rpc('register_visitor', { p_district: 'রংপুর বিভাগ' });
     if (error) { $('#go').disabled = false; return err('সমস্যা হয়েছে: ' + error.message); }
     find();
   };
@@ -88,7 +123,7 @@ async function find() {
   show(`<div class="card"><h2>কাউকে খোঁজা হচ্ছে…</h2>
     <p class="mu">কেউ অনলাইনে এলেই আপনি যুক্ত হয়ে যাবেন।</p><button class="q" id="cn">বাতিল</button></div>`);
   $('#cn').onclick = async () => { stop(); await sb.rpc('cancel_wait'); home(); };
-  const { data, error } = await sb.rpc('find_match');
+  const { data, error } = await sb.rpc('find_match', { p_interest: interest });
   if (error) {
     show(`<div class="card"><p>${error.message.includes('not allowed') ? 'আপনাকে এই সাইট থেকে নিষিদ্ধ করা হয়েছে।' : 'সমস্যা হয়েছে। আবার চেষ্টা করুন।'}</p>
       <button class="q" id="bk">ফিরে যান</button></div>`);
@@ -100,7 +135,7 @@ async function find() {
     const { data: c } = await sb.from('chats').select('id').is('ended_at', null).limit(1);
     if (c && c.length) { stop(); return openChat(c[0].id); }
     if (++n % 20 === 0) {
-      const r = await sb.rpc('find_match');
+      const r = await sb.rpc('find_match', { p_interest: interest });
       if (r.data) { stop(); openChat(r.data); }
     }
   }, 4000);
@@ -110,9 +145,11 @@ async function openChat(id) {
   stop();
   const { data: { session } } = await sb.auth.getSession();
   const uid = session.user.id;
-  let last = 0, ended = false;
-  show(`<div class="card"><h2>অচেনা কেউ</h2><div id="log"></div><div class="err" id="e"></div>
+  let last = 0, ended = false, lastT = 0, tt = null;
+  show(`<div class="card"><h2>অচেনা কেউ</h2><div id="log"></div>
+    <div class="mu" id="ty" style="min-height:22px"></div><div class="err" id="e"></div>
     <div class="row"><input id="tx" maxlength="500" placeholder="মেসেজ লিখুন…"><button id="sd">পাঠান</button></div>
+    <button class="q" id="ib">💡 আইসব্রেকার প্রশ্ন</button>
     <div class="row"><button class="no" id="nx">পরের জন</button><button class="q" id="rp">রিপোর্ট</button><button class="q" id="en">শেষ</button></div></div>`);
   const log = $('#log');
   const sys = t => { const d = document.createElement('div'); d.className = 'sys'; d.textContent = t; log.append(d); };
@@ -123,6 +160,11 @@ async function openChat(id) {
     log.scrollTop = log.scrollHeight; last = m.id;
   };
   sys('চ্যাট শুরু হয়েছে। হ্যালো বলুন! 👋 ফোন নম্বর বা সোশ্যাল আইডি শেয়ার করবেন না।');
+  chan = sb.channel('t' + id);
+  chan.on('broadcast', { event: 'typing' }, () => {
+    $('#ty').textContent = 'অচেনা কেউ লিখছে…';
+    clearTimeout(tt); tt = setTimeout(() => { const el = $('#ty'); if (el) el.textContent = ''; }, 2500);
+  }).subscribe();
   const tick = async () => {
     const { data: m } = await sb.from('messages').select('*').eq('chat_id', id).gt('id', last).order('id');
     (m || []).forEach(add);
@@ -146,6 +188,12 @@ async function openChat(id) {
   };
   $('#sd').onclick = send;
   $('#tx').onkeydown = e => { if (e.key === 'Enter') send(); };
+  $('#tx').oninput = () => {
+    if (chan && Date.now() - lastT > 1500) {
+      lastT = Date.now(); chan.send({ type: 'broadcast', event: 'typing', payload: {} });
+    }
+  };
+  $('#ib').onclick = () => { $('#tx').value = QS[Math.floor(Math.random() * QS.length)]; $('#tx').focus(); };
   $('#nx').onclick = find;
   $('#en').onclick = async () => { stop(); await sb.rpc('end_chat', { p_chat: id }); home(); };
   $('#rp').onclick = async () => {
@@ -158,7 +206,45 @@ async function openChat(id) {
   };
 }
 
-home();
+function adminView() {
+  show(`<div class="card"><h2>অ্যাডমিন</h2>
+    <input id="ae" type="email" placeholder="ইমেইল"><input id="ap" type="password" placeholder="পাসওয়ার্ড">
+    <div class="err" id="e"></div><button id="go">লগইন</button><button class="q" id="bk">ফিরে যান</button></div>`);
+  $('#bk').onclick = () => { location.hash = ''; home(); };
+  $('#go').onclick = async () => {
+    const { error } = await sb.auth.signInWithPassword({ email: $('#ae').value.trim(), password: $('#ap').value });
+    if (error) return err('লগইন হয়নি।');
+    const { data: ok } = await sb.rpc('is_admin');
+    if (!ok) { await sb.auth.signOut(); return err('আপনি অ্যাডমিন নন।'); }
+    reports();
+  };
+}
+
+async function reports() {
+  show(`<div class="card"><h2>রিপোর্টসমূহ</h2><button class="q" id="bk">বের হন</button></div>
+    <div id="ls" class="mu">লোড হচ্ছে…</div>`);
+  $('#bk').onclick = async () => { await sb.auth.signOut(); location.hash = ''; home(); };
+  const { data, error } = await sb.from('reports').select('*').order('created_at', { ascending: false }).limit(30);
+  if (error) return $('#ls').textContent = error.message;
+  if (!data.length) return $('#ls').textContent = 'কোনো রিপোর্ট নেই।';
+  $('#ls').innerHTML = '';
+  for (const r of data) {
+    const d = document.createElement('div');
+    d.className = 'card';
+    d.innerHTML = `<b>${esc(r.reason)}</b>
+      <div class="mu">${esc(new Date(r.created_at).toLocaleString('bn-BD'))} · ব্যবহারকারী ${esc(String(r.reported).slice(0, 8))}</div>
+      <div class="row"><button class="q">মেসেজ দেখুন</button><button class="no">ব্যান</button></div><div class="mu"></div>`;
+    const [v, b] = d.querySelectorAll('button'), box = d.lastElementChild;
+    v.onclick = async () => {
+      const { data: m } = await sb.from('messages').select('sender,body').eq('chat_id', r.chat_id).order('id');
+      box.innerHTML = (m || []).map(x => `<div>${x.sender === r.reported ? '🔴' : '⚪'} ${esc(x.body)}</div>`).join('') || 'কোনো মেসেজ নেই।';
+    };
+    b.onclick = async () => { await sb.rpc('admin_ban', { p_user: r.reported }); b.textContent = 'ব্যান হয়েছে'; b.disabled = true; };
+    $('#ls').append(d);
+  }
+}
+
+location.hash === '#admin' ? adminView() : home();
 </script>
 </body>
 </html>
