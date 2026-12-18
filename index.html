@@ -54,10 +54,9 @@ const app = $('#app');
 const show = h => { app.innerHTML = h; };
 const err = m => { $('#e').textContent = m; };
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
-const mail = v => v.includes('@') ? v.trim() : v.trim().toLowerCase().replace(/[^a-z0-9]/g, '') + '@brur-chat.app';
 const NICK = ['নীল পাখি','লাল ফড়িং','সবুজ মেঘ','সোনালি চাঁদ','রুপালি তারা','কালো বিড়াল','শান্ত নদী','দুষ্টু হাওয়া'];
-const nick = () => NICK[Math.floor(Math.random() * NICK.length)] + ' ' + (100 + Math.floor(Math.random() * 900));
-let timer = null;
+const nick = () => NICK[Math.floor(Math.random() * NICK.length)] + ' ' + (100 + Math.floor(Math.random() * 9000));
+let timer = null, recovering = false;
 const stop = () => { clearInterval(timer); timer = null; };
 
 async function hashRoll(r) {
@@ -66,9 +65,12 @@ async function hashRoll(r) {
 }
 async function logout() { stop(); await sb.auth.signOut(); route(); }
 
+sb.auth.onAuthStateChange(ev => { if (ev === 'PASSWORD_RECOVERY') { recovering = true; recoverView(); } });
+
 async function route() {
   stop();
   const { data: { session } } = await sb.auth.getSession();
+  if (recovering) return;
   if (!session) return authView('in');
   const { data: adm } = await sb.rpc('is_admin');
   if (adm) return adminView();
@@ -81,47 +83,96 @@ function authView(mode) {
   const up = mode === 'up';
   show(`<div class="card">
     <div class="row"><button class="${up ? 'q' : ''}" id="t1">লগইন</button><button class="${up ? '' : 'q'}" id="t2">অ্যাকাউন্ট খুলুন</button></div>
-    <input id="rl" placeholder="রোল নম্বর" autocomplete="username">
+    <input id="em" type="email" placeholder="ইমেইল" autocomplete="email">
+    <input id="rl" placeholder="${up ? 'রোল নম্বর' : 'রোল নম্বর (অ্যাডমিন ফাঁকা রাখুন)'}">
     ${up ? `<input id="dp" placeholder="বিভাগ (যেমন: CSE)">
       <label class="mu" for="cd">আইডি কার্ডের ছবি</label><input id="cd" type="file" accept="image/*">` : ''}
     <input id="pw" type="password" placeholder="পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)" autocomplete="${up ? 'new-password' : 'current-password'}">
     ${up ? `<p class="mu">আইডি কার্ড শুধু অ্যাডমিন দেখবেন এবং যাচাইয়ের পর মুছে ফেলা হবে। অ্যাপ্রুভ না হওয়া পর্যন্ত চ্যাটে ঢোকা যাবে না।</p>
-      <label class="ck"><input type="checkbox" id="ok"><span>আমি ফোন নম্বর, লিংক বা সোশ্যাল মিডিয়া আইডি শেয়ার করব না এবং কাউকে হয়রানি করব না। রিপোর্ট করা চ্যাট অ্যাডমিন দেখতে পারবেন।</span></label>` : ''}
+      <label class="ck"><input type="checkbox" id="ok"><span>আমি ফোন নম্বর, লিংক বা সোশ্যাল মিডিয়া আইডি শেয়ার করব না এবং কাউকে হয়রানি করব না। অন্য ছাত্ররা আমাকে চিনবে না, তবে গুরুতর অভিযোগ হলে অ্যাডমিন রিপোর্ট করা চ্যাটে আমার পরিচয় দেখতে পারেন।</span></label>` : ''}
     <div class="err" id="e"></div>
-    <button id="go">${up ? 'আবেদন পাঠান' : 'লগইন করুন'}</button></div>`);
+    <button id="go">${up ? 'আবেদন পাঠান' : 'লগইন করুন'}</button>
+    ${up ? '' : '<button class="q" id="fg">পাসওয়ার্ড ভুলে গেছেন?</button>'}</div>`);
   $('#t1').onclick = () => authView('in');
   $('#t2').onclick = () => authView('up');
+  if (!up) $('#fg').onclick = resetView;
   $('#go').onclick = async () => {
-    const r = $('#rl').value.trim(), pw = $('#pw').value;
-    if (!r || pw.length < 6) return err('রোল নম্বর ও কমপক্ষে ৬ অক্ষরের পাসওয়ার্ড দিন।');
-    const em = mail(r);
+    const em = $('#em').value.trim(), r = $('#rl').value.trim(), pw = $('#pw').value;
+    if (!em || pw.length < 6) return err('ইমেইল ও কমপক্ষে ৬ অক্ষরের পাসওয়ার্ড দিন।');
     $('#go').disabled = true; err('');
     const fail = m => { $('#go').disabled = false; err(m); };
     if (!up) {
-      const { error } = await sb.auth.signInWithPassword({ email: em, password: pw });
-      return error ? fail('রোল বা পাসওয়ার্ড ভুল।') : route();
+      const { data: s, error } = await sb.auth.signInWithPassword({ email: em, password: pw });
+      if (error) return fail('ইমেইল বা পাসওয়ার্ড ভুল।');
+      const { data: adm } = await sb.rpc('is_admin');
+      if (!adm) {
+        const { data: p } = await sb.from('profiles').select('roll_hash').eq('id', s.user.id).maybeSingle();
+        if (!p || p.roll_hash !== await hashRoll(r)) {
+          await sb.auth.signOut();
+          return fail('ইমেইল, রোল ও পাসওয়ার্ড মেলেনি।');
+        }
+      }
+      return route();
     }
     const d = $('#dp').value.trim(), f = $('#cd').files[0];
-    if (!d || !f) return fail('বিভাগ ও আইডি কার্ডের ছবি দিন।');
+    if (!r || !d || !f) return fail('রোল, বিভাগ ও আইডি কার্ডের ছবি দিন।');
     if (!$('#ok').checked) return fail('নিয়মগুলো মানতে টিক দিন।');
     if (f.size > 5e6) return fail('ছবি ৫ MB এর কম হতে হবে।');
     let a = await sb.auth.signUp({ email: em, password: pw });
     if (a.error) a = await sb.auth.signInWithPassword({ email: em, password: pw });
-    if (a.error || !a.data.session) return fail('অ্যাকাউন্ট খোলা যায়নি। এই রোল দিয়ে আগেই খোলা হয়ে থাকতে পারে।');
+    if (a.error || !a.data.session) return fail('অ্যাকাউন্ট খোলা যায়নি। এই ইমেইল দিয়ে আগেই খোলা হয়ে থাকতে পারে।');
     const uid = a.data.user.id;
     const { data: ex } = await sb.from('profiles').select('id').eq('id', uid).maybeSingle();
-    if (ex) { await sb.auth.signOut(); return fail('এই রোলে আগেই আবেদন করা হয়েছে। লগইন করুন।'); }
+    if (ex) { await sb.auth.signOut(); return fail('এই ইমেইলে আগেই আবেদন করা হয়েছে। লগইন করুন।'); }
     const path = uid + '/' + Date.now();
     const u = await sb.storage.from('id-cards').upload(path, f, { contentType: f.type });
     if (u.error) return fail('ছবি আপলোড হয়নি। আবার চেষ্টা করুন।');
-    const { error } = await sb.from('profiles').insert({
-      id: uid, nickname: nick(), department: d, roll_plain: r,
-      roll_hash: await hashRoll(r), id_card_path: path
-    });
+    const hash = await hashRoll(r);
+    let error;
+    for (let i = 0; i < 5; i++) {
+      ({ error } = await sb.from('profiles').insert({
+        id: uid, nickname: nick(), department: d, email: em,
+        roll_plain: r, roll_hash: hash, id_card_path: path
+      }));
+      if (!error || !(error.message || '').includes('nickname')) break;
+    }
     if (error) {
       await sb.auth.signOut();
-      return fail(error.code === '23505' ? 'এই রোল নম্বর দিয়ে আগেই অ্যাকাউন্ট খোলা হয়েছে।' : error.message);
+      return fail((error.message || '').includes('roll_hash') ? 'এই রোল নম্বর দিয়ে আগেই অ্যাকাউন্ট খোলা হয়েছে।' : error.message);
     }
+    route();
+  };
+}
+
+function resetView() {
+  show(`<div class="card"><h2>পাসওয়ার্ড রিসেট</h2>
+    <p class="mu">আপনার ইমেইলে নতুন পাসওয়ার্ডের লিংক পাঠানো হবে।</p>
+    <input id="em" type="email" placeholder="ইমেইল"><div class="err" id="e"></div>
+    <button id="go">লিংক পাঠান</button><button class="q" id="bk">ফিরে যান</button></div>`);
+  $('#bk').onclick = () => authView('in');
+  $('#go').onclick = async () => {
+    const em = $('#em').value.trim();
+    if (!em) return err('ইমেইল দিন।');
+    $('#go').disabled = true;
+    const { error } = await sb.auth.resetPasswordForEmail(em, { redirectTo: location.origin });
+    if (error) { $('#go').disabled = false; return err('পাঠানো যায়নি: ' + error.message); }
+    show(`<div class="card"><p>ইমেইলটা সঠিক হলে লিংক পাঠানো হয়েছে। ইনবক্স ও স্প্যাম ফোল্ডার দেখুন।</p>
+      <button class="q" id="bk">ফিরে যান</button></div>`);
+    $('#bk').onclick = () => authView('in');
+  };
+}
+
+function recoverView() {
+  show(`<div class="card"><h2>নতুন পাসওয়ার্ড দিন</h2>
+    <input id="pw" type="password" placeholder="নতুন পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)" autocomplete="new-password">
+    <div class="err" id="e"></div><button id="go">সেভ করুন</button></div>`);
+  $('#go').onclick = async () => {
+    const pw = $('#pw').value;
+    if (pw.length < 6) return err('কমপক্ষে ৬ অক্ষর দিন।');
+    const { error } = await sb.auth.updateUser({ password: pw });
+    if (error) return err(error.message);
+    recovering = false;
+    history.replaceState(null, '', location.pathname);
     route();
   };
 }
@@ -227,7 +278,7 @@ async function adminView() {
     const { data: s } = await sb.storage.from('id-cards').createSignedUrl(p.id_card_path, 300);
     const d = document.createElement('div');
     d.className = 'card';
-    d.innerHTML = `<b>${esc(p.nickname)}</b><br>বিভাগ: ${esc(p.department)}<br>রোল: ${esc(p.roll_plain)}
+    d.innerHTML = `<b>${esc(p.nickname)}</b><br>ইমেইল: ${esc(p.email)}<br>বিভাগ: ${esc(p.department)}<br>রোল: ${esc(p.roll_plain)}
       <img class="id" src="${esc(s && s.signedUrl)}" alt="আইডি কার্ড">
       <div class="row"><button class="ok">অ্যাপ্রুভ</button><button class="no">রিজেক্ট</button></div>`;
     const [a, r] = d.querySelectorAll('button');
